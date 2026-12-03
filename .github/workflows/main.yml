@@ -1,0 +1,56 @@
+name: Build VST3
+on: [push]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download JUCE
+        uses: actions/checkout@v4
+        with:
+          repository: juce-framework/JUCE
+          ref: 8.0.4
+          path: JUCE
+
+      - name: Generate CMakeLists
+        shell: python
+        run: |
+          content = """cmake_minimum_required(VERSION 3.22)
+          project(My71Surround VERSION 1.0.0)
+          add_subdirectory(JUCE)
+          juce_add_plugin(My71Surround
+              COMPANY_NAME "MyAudio"
+              IS_SYNTH FALSE
+              NEEDS_MIDI_INPUT FALSE
+              NEEDS_MIDI_OUTPUT FALSE
+              FORMATS VST3
+              PRODUCT_NAME "My71Surround")
+          juce_generate_juce_header(My71Surround)
+          target_sources(My71Surround PRIVATE
+              Source/PluginProcessor.cpp
+              Source/PluginProcessor.h
+              Source/PluginEditor.cpp
+              Source/PluginEditor.h)
+          target_compile_definitions(My71Surround PUBLIC
+              JUCE_WEB_BROWSER=0
+              JUCE_USE_CURL=0
+              JUCE_VST3_CAN_REPLACE_VST2=0)
+          target_link_libraries(My71Surround PRIVATE
+              juce::juce_audio_utils
+              juce::juce_dsp
+              juce::juce_recommended_config_flags
+              juce::juce_recommended_lto_flags
+              juce::juce_recommended_warning_flags)
+          """
+          open("CMakeLists.txt", "w").write(content)
+
+      - name: Build VST3
+        run: |
+          cmake -B build
+          cmake --build build --config Release --target My71Surround_VST3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: My71Surround-VST3
+          path: build/My71Surround_artefacts/Release/VST3/
