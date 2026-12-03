@@ -288,7 +288,7 @@ void SpatialRadarPad::paint (juce::Graphics& g)
     g.setColour (juce::Colour (0xFF0E1217));
     g.fillRoundedRectangle (full, 4.0f);
 
-    const auto b = full.reduced (10.0f);
+    auto b = full.reduced (10.0f);
     const auto centre = b.getCentre();
     const float maxR = juce::jmin (b.getWidth(), b.getHeight()) * 0.46f;
 
